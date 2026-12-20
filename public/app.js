@@ -95,11 +95,41 @@ document.addEventListener('change', ev => { if (ev.target.id === 'pm') ST.month 
 async function render() {
   const body = await P[page]().catch(x => `<div class="card"><b>${e(x.message)}</b></div>`);
   $('#app').innerHTML = `<nav id="side"><h1>Prime Nursing ERP</h1>${NAV[ME.role].map(p => `<a tabindex="0" data-nav="${p}" class="${p === page ? 'on' : ''}">${LBL[p]}</a>`).join('')}</nav><header id="top"><h2>${LBL[page]}</h2><span class="sub">${e(ME.username)} • ${e(ME.role)}</span><button class="btn g" data-act="logout">Sign out</button></header><main>${body}</main>`;
+ let sideOpen = true;
+document.addEventListener('click', ev => {
+  if (ev.target.closest('#sideToggle')) {
+    sideOpen = !sideOpen;
+    document.body.classList.toggle('side-closed', !sideOpen);
+  }
+});
+
+async function render() {
+  const body = await P[page]().catch(x => `<div class="card"><b>${e(x.message)}</b></div>`);
+  document.body.classList.toggle('side-closed', !sideOpen);
+  $('#app').innerHTML = `
+    <nav id="side">
+      <div class="brand-box">
+        <img src="/logo.png" alt="Prime College of Nursing" class="pcn-logo">
+        <h1>Prime Nursing ERP</h1>
+        <button id="sideToggle" class="side-x" title="Close menu">&times;</button>
+      </div>
+      ${NAV[ME.role].map(p => `<a tabindex="0" data-nav="${p}" class="${p === page ? 'on' : ''}">${LBL[p]}</a>`).join('')}
+    </nav>
+    <header id="top">
+      <button id="sideToggle" class="side-ham" title="Open menu">&#9776;</button>
+      <h2>${LBL[page]}</h2>
+      <span class="sub">${e(ME.username)} • ${e(ME.role)}</span>
+      <button class="btn g" data-act="logout">Sign out</button>
+    </header>
+    <main>${body}</main>
+  `;
 }
+
 function login(msg) {
-  $('#app').innerHTML = `<form class="card login" id="lf"><h2>Prime College of Nursing</h2><p class="sub">${e(msg || 'Sign in with your college account. Students use their roll number.')}</p><label>Username<input name="username" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="btn">Sign in</button></form>`;
+  $('#app').innerHTML = `<form class="card login" id="lf"><img src="/logo.png" alt="Prime College of Nursing" class="pcn-logo login-logo"><h2>Prime College of Nursing</h2><p class="sub">${e(msg || 'Sign in with your college account. Students use their roll number.')}</p><label>Username<input name="username" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="btn">Sign in</button></form>`;
   $('#lf').onsubmit = async ev => { ev.preventDefault(); try { await api('POST', '/auth/login', Object.fromEntries(new FormData(ev.target))); start(); } catch (x) { toast(x.message); } };
 }
+
 async function start() {
   try { ME = await api('GET', '/auth/me'); } catch { return login(); }
   if (ME.must_change) { $('#app').innerHTML = `<form class="card login" id="cf"><h2>Choose a new password</h2><p class="sub">Use at least 10 characters. You must do this before continuing.</p><label>New password<input name="p" type="password" minlength="10" autocomplete="new-password" required></label><button class="btn">Save password</button></form>`; $('#cf').onsubmit = async ev => { ev.preventDefault(); try { await api('POST', '/auth/change-password', { password: new FormData(ev.target).get('p') }); start(); } catch (x) { toast(x.message); } }; return; }
