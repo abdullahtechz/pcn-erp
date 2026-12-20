@@ -1,4 +1,47 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Prime College of Nursing ERP</title><link rel="stylesheet" href="/style.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
-<body><div id="app"></div><dialog id="dlg"></dialog><div id="toast" role="status"></div><script src="/app.js"></script></body></html>
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Prime College of Nursing ERP</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="pcn-sidebar-open">
+  <button id="pcnMenuBtn" class="pcn-menu-btn" title="Toggle Menu">&#9776;</button>
+  <button id="pcnCloseBtn" class="pcn-menu-close" title="Close Menu">&times;</button>
+  <div id="app"></div>
+  <dialog id="dlg"></dialog>
+  <div id="toast" role="status"></div>
+  <script src="/app.js"></script>
+  <script>
+    (function () {
+      const openBtn = document.getElementById('pcnMenuBtn');
+      const closeBtn = document.getElementById('pcnCloseBtn');
+      openBtn.addEventListener('click', () => {
+        document.body.classList.toggle('pcn-sidebar-hidden');
+        document.body.classList.toggle('pcn-sidebar-open');
+      });
+      closeBtn.addEventListener('click', () => {
+        document.body.classList.add('pcn-sidebar-hidden');
+        document.body.classList.remove('pcn-sidebar-open');
+      });
+
+      // Automatically place logo.png above the main login or sidebar heading
+      function addLogo() {
+        if (document.querySelector('.college-logo')) return;
+        const target = document.querySelector('form h1, form h2, aside h1, aside h2, .sidebar h1, .sidebar h2, #app h1');
+        if (target) {
+          const img = document.createElement('img');
+          img.src = '/logo.png';
+          img.alt = 'Prime College of Nursing Faisalabad';
+          img.className = 'college-logo';
+          target.parentNode.insertBefore(img, target);
+        }
+      }
+      new MutationObserver(addLogo).observe(document.getElementById('app'), { childList: true, subtree: true });
+      addLogo();
+    })();
+  </script>
+</body>
+</html>
