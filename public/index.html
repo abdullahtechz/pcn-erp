@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -13,35 +13,35 @@
       object-fit: contain;
       border-radius: 50%;
       display: block;
-      margin: 0 auto 10px;
+      margin: 12px auto 8px;
       background: #fff;
       padding: 2px;
     }
-    /* Keeps the toggle button completely away from the college title and Dashboard header */
     #pcnMenuBtn {
       position: fixed;
       bottom: 18px;
       left: 18px;
-      z-index: 9999;
+      z-index: 99999;
       background: #0b2c6b;
       color: #fff;
-      border: none;
+      border: 2px solid #fff;
       border-radius: 50%;
       width: 44px;
       height: 44px;
       font-size: 20px;
       line-height: 1;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
-      display: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+      display: flex;
       align-items: center;
       justify-content: center;
     }
-    #pcnMenuBtn:hover {
-      background: #143d8a;
-    }
-    .pcn-sidebar-collapsed {
+    .pcn-hide-sidebar {
       display: none !important;
+    }
+    .pcn-full-width {
+      grid-template-columns: 1fr !important;
+      display: block !important;
     }
   </style>
 </head>
@@ -56,78 +56,47 @@
       const btn = document.getElementById('pcnMenuBtn');
       let isOpen = true;
 
-      function findSidebar() {
-        const all = document.querySelectorAll('#app *');
-        for (const el of all) {
-          if (el.children.length === 0 && el.textContent.trim() === 'Biometric logs') {
-            let p = el.parentElement;
-            while (p && p.parentElement && p.parentElement.id !== 'app') {
-              p = p.parentElement;
-            }
-            if (p && p.offsetWidth > 120 && p.offsetWidth < 380) {
-              return p;
-            }
-          }
+      function getSidebar() {
+        // Grabs the first direct layout child inside #app (the blue sidebar)
+        const app = document.getElementById('app');
+        if (!app || !app.firstElementChild) return null;
+        const shell = app.firstElementChild;
+        if (shell.children.length >= 2) {
+          return shell.children[0];
         }
         return null;
       }
 
-      function injectLogo() {
+      function addLogo() {
         if (document.querySelector('.pcn-logo-img')) return;
-        const sb = findSidebar();
-        if (sb) {
-          const img = document.createElement('img');
-          img.src = '/logo.png';
-          img.alt = 'Prime College of Nursing';
-          img.className = 'pcn-logo-img';
-          sb.insertBefore(img, sb.firstChild);
-          sb.style.paddingTop = '16px';
-        } else {
-          const heading = document.querySelector('#app h1, #app h2, #app form');
-          if (heading && heading.parentElement) {
-            const img = document.createElement('img');
-            img.src = '/logo.png';
-            img.alt = 'Prime College of Nursing';
-            img.className = 'pcn-logo-img';
-            heading.parentElement.insertBefore(img, heading);
-          }
-        }
-      }
-
-      function updateLayout() {
-        const sidebarEl = findSidebar();
-        if (!sidebarEl) {
-          btn.style.display = 'none';
-          return;
-        }
-        btn.style.display = 'flex';
-        if (isOpen) {
-          sidebarEl.classList.remove('pcn-sidebar-collapsed');
-          btn.innerHTML = '&times;';
-          if (sidebarEl.parentElement) {
-            sidebarEl.parentElement.style.gridTemplateColumns = '';
-          }
-        } else {
-          sidebarEl.classList.add('pcn-sidebar-collapsed');
-          btn.innerHTML = '&#9776;';
-          if (sidebarEl.parentElement) {
-            sidebarEl.parentElement.style.gridTemplateColumns = '1fr';
-          }
-        }
+        const sb = getSidebar();
+        if (!sb) return;
+        const img = document.createElement('img');
+        img.src = '/logo.png';
+        img.alt = 'Prime College of Nursing';
+        img.className = 'pcn-logo-img';
+        sb.insertBefore(img, sb.firstChild);
       }
 
       btn.addEventListener('click', function () {
+        const sb = getSidebar();
+        if (!sb) return;
         isOpen = !isOpen;
-        updateLayout();
+        if (isOpen) {
+          sb.classList.remove('pcn-hide-sidebar');
+          sb.parentElement.classList.remove('pcn-full-width');
+          btn.innerHTML = '&times;';
+        } else {
+          sb.classList.add('pcn-hide-sidebar');
+          sb.parentElement.classList.add('pcn-full-width');
+          btn.innerHTML = '&#9776;';
+        }
       });
 
-      const observer = new MutationObserver(() => {
-        injectLogo();
-        updateLayout();
-      });
-      observer.observe(document.getElementById('app'), { childList: true, subtree: true });
-      setTimeout(() => { injectLogo(); updateLayout(); }, 300);
+      new MutationObserver(addLogo).observe(document.getElementById('app'), { childList: true, subtree: true });
+      setTimeout(addLogo, 500);
     })();
   </script>
 </body>
-</html>
+</html> 
+  
