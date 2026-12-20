@@ -6,41 +6,127 @@
   <title>Prime College of Nursing ERP</title>
   <link rel="stylesheet" href="/style.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    .pcn-logo-img {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      border-radius: 50%;
+      display: block;
+      margin: 0 auto 10px;
+      background: #fff;
+      padding: 2px;
+    }
+    /* Keeps the toggle button completely away from the college title and Dashboard header */
+    #pcnMenuBtn {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      z-index: 9999;
+      background: #0b2c6b;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    #pcnMenuBtn:hover {
+      background: #143d8a;
+    }
+    .pcn-sidebar-collapsed {
+      display: none !important;
+    }
+  </style>
 </head>
-<body class="pcn-sidebar-open">
-  <button id="pcnMenuBtn" class="pcn-menu-btn" title="Toggle Menu">&#9776;</button>
-  <button id="pcnCloseBtn" class="pcn-menu-close" title="Close Menu">&times;</button>
+<body>
+  <button id="pcnMenuBtn" title="Toggle Menu">&times;</button>
   <div id="app"></div>
   <dialog id="dlg"></dialog>
   <div id="toast" role="status"></div>
   <script src="/app.js"></script>
   <script>
     (function () {
-      const openBtn = document.getElementById('pcnMenuBtn');
-      const closeBtn = document.getElementById('pcnCloseBtn');
-      openBtn.addEventListener('click', () => {
-        document.body.classList.toggle('pcn-sidebar-hidden');
-        document.body.classList.toggle('pcn-sidebar-open');
-      });
-      closeBtn.addEventListener('click', () => {
-        document.body.classList.add('pcn-sidebar-hidden');
-        document.body.classList.remove('pcn-sidebar-open');
-      });
+      const btn = document.getElementById('pcnMenuBtn');
+      let isOpen = true;
 
-      // Automatically place logo.png above the main login or sidebar heading
-      function addLogo() {
-        if (document.querySelector('.college-logo')) return;
-        const target = document.querySelector('form h1, form h2, aside h1, aside h2, .sidebar h1, .sidebar h2, #app h1');
-        if (target) {
+      function findSidebar() {
+        const all = document.querySelectorAll('#app *');
+        for (const el of all) {
+          if (el.children.length === 0 && el.textContent.trim() === 'Biometric logs') {
+            let p = el.parentElement;
+            while (p && p.parentElement && p.parentElement.id !== 'app') {
+              p = p.parentElement;
+            }
+            if (p && p.offsetWidth > 120 && p.offsetWidth < 380) {
+              return p;
+            }
+          }
+        }
+        return null;
+      }
+
+      function injectLogo() {
+        if (document.querySelector('.pcn-logo-img')) return;
+        const sb = findSidebar();
+        if (sb) {
           const img = document.createElement('img');
           img.src = '/logo.png';
-          img.alt = 'Prime College of Nursing Faisalabad';
-          img.className = 'college-logo';
-          target.parentNode.insertBefore(img, target);
+          img.alt = 'Prime College of Nursing';
+          img.className = 'pcn-logo-img';
+          sb.insertBefore(img, sb.firstChild);
+          sb.style.paddingTop = '16px';
+        } else {
+          const heading = document.querySelector('#app h1, #app h2, #app form');
+          if (heading && heading.parentElement) {
+            const img = document.createElement('img');
+            img.src = '/logo.png';
+            img.alt = 'Prime College of Nursing';
+            img.className = 'pcn-logo-img';
+            heading.parentElement.insertBefore(img, heading);
+          }
         }
       }
-      new MutationObserver(addLogo).observe(document.getElementById('app'), { childList: true, subtree: true });
-      addLogo();
+
+      function updateLayout() {
+        const sidebarEl = findSidebar();
+        if (!sidebarEl) {
+          btn.style.display = 'none';
+          return;
+        }
+        btn.style.display = 'flex';
+        if (isOpen) {
+          sidebarEl.classList.remove('pcn-sidebar-collapsed');
+          btn.innerHTML = '&times;';
+          if (sidebarEl.parentElement) {
+            sidebarEl.parentElement.style.gridTemplateColumns = '';
+          }
+        } else {
+          sidebarEl.classList.add('pcn-sidebar-collapsed');
+          btn.innerHTML = '&#9776;';
+          if (sidebarEl.parentElement) {
+            sidebarEl.parentElement.style.gridTemplateColumns = '1fr';
+          }
+        }
+      }
+
+      btn.addEventListener('click', function () {
+        isOpen = !isOpen;
+        updateLayout();
+      });
+
+      const observer = new MutationObserver(() => {
+        injectLogo();
+        updateLayout();
+      });
+      observer.observe(document.getElementById('app'), { childList: true, subtree: true });
+      setTimeout(() => { injectLogo(); updateLayout(); }, 300);
     })();
   </script>
 </body>
