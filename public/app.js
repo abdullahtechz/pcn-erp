@@ -1,4 +1,4 @@
-const $ = s => document.querySelector(s);
+ const $ = s => document.querySelector(s);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const rs = n => 'Rs. ' + Math.round(+n || 0).toLocaleString('en-US');
 const today = () => new Date().toISOString().slice(0, 10), thisMonth = () => today().slice(0, 7);
@@ -90,18 +90,19 @@ const A = {
   fixPunch: id => ask('Correct punch', [['punch_time', 'New date and time', 'datetime-local'], ['reason', 'Reason (required)']], {}, async fd => { const o = obj(fd); o.punch_time = new Date(o.punch_time).toISOString(); await api('PATCH', '/biometric/punches/' + id, o); done('Punch corrected'); }),
   logout: async () => { await api('POST', '/auth/logout'); location.reload(); }
 };
-document.addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b) { ev.preventDefault(); Promise.resolve(A[b.dataset.act]?.(b.dataset.id)).catch(x => toast(x.message)); } const n = ev.target.closest('[data-nav]'); if (n) { page = n.dataset.nav; render(); } });
-document.addEventListener('change', ev => { if (ev.target.id === 'pm') ST.month = ev.target.value; else if (ev.target.id === 'pd') ST.date = ev.target.value; else return; render(); });
-async function render() {
-  const body = await P[page]().catch(x => `<div class="card"><b>${e(x.message)}</b></div>`);
-  $('#app').innerHTML = `<nav id="side"><h1>Prime Nursing ERP</h1>${NAV[ME.role].map(p => `<a tabindex="0" data-nav="${p}" class="${p === page ? 'on' : ''}">${LBL[p]}</a>`).join('')}</nav><header id="top"><h2>${LBL[page]}</h2><span class="sub">${e(ME.username)} • ${e(ME.role)}</span><button class="btn g" data-act="logout">Sign out</button></header><main>${body}</main>`;
- let sideOpen = true;
+let sideOpen = true;
 document.addEventListener('click', ev => {
-  if (ev.target.closest('#sideToggle')) {
+  if (ev.target.closest('#sideToggle') || ev.target.closest('#sideToggleTop')) {
     sideOpen = !sideOpen;
     document.body.classList.toggle('side-closed', !sideOpen);
+    return;
   }
+  const b = ev.target.closest('[data-act]');
+  if (b) { ev.preventDefault(); Promise.resolve(A[b.dataset.act]?.(b.dataset.id)).catch(x => toast(x.message)); }
+  const n = ev.target.closest('[data-nav]');
+  if (n) { page = n.dataset.nav; render(); }
 });
+document.addEventListener('change', ev => { if (ev.target.id === 'pm') ST.month = ev.target.value; else if (ev.target.id === 'pd') ST.date = ev.target.value; else return; render(); });
 
 async function render() {
   const body = await P[page]().catch(x => `<div class="card"><b>${e(x.message)}</b></div>`);
@@ -116,7 +117,7 @@ async function render() {
       ${NAV[ME.role].map(p => `<a tabindex="0" data-nav="${p}" class="${p === page ? 'on' : ''}">${LBL[p]}</a>`).join('')}
     </nav>
     <header id="top">
-      <button id="sideToggle" class="side-ham" title="Open menu">&#9776;</button>
+      <button id="sideToggleTop" class="side-ham" title="Open menu">&#9776;</button>
       <h2>${LBL[page]}</h2>
       <span class="sub">${e(ME.username)} • ${e(ME.role)}</span>
       <button class="btn g" data-act="logout">Sign out</button>
