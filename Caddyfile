@@ -1,0 +1,10 @@
+# Replace erp.yourcollege.edu.pk with your real domain. Caddy gets and renews the HTTPS certificate automatically.
+erp.yourcollege.edu.pk {
+	reverse_proxy localhost:3000
+}
+# Plain-HTTP door for the fingerprint machine ONLY (many machines cannot do HTTPS). Only /iclock is forwarded.
+:8081 {
+	@adms path /iclock/*
+	reverse_proxy @adms localhost:3000
+	respond "Not found" 404
+}
