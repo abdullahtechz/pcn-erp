@@ -1,9 +1,27 @@
-import 'dotenv/config';
-import cron from 'node-cron';
-for (const k of ['DATABASE_URL', 'JWT_SECRET', 'DEVICE_KEY']) if (!process.env[k] || /CHANGE_ME|PASTE/.test(process.env[k])) { console.error(`Set ${k} in .env first`); process.exit(1); }
-const { default: app } = await import('./app.js');
-const { generateChallans, generatePayroll, monthStart, TZ } = await import('./calc.js');
-app.listen(process.env.PORT || 3000, () => console.log('Prime Nursing ERP running on port', process.env.PORT || 3000));
-if (process.env.ENABLE_CRON !== 'false') cron.schedule('30 23 * * *', async () => {
-  try { const m = monthStart(); console.log('Nightly job:', await generateChallans(m), 'challans,', await generatePayroll(m), 'payroll rows'); } catch (e) { console.error('Nightly job failed', e); }
-}, { timezone: TZ });
+ import express from 'express';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import accounts from './routes/accounts.js';
+import people from './routes/people.js';
+import biometric, { adms } from './routes/biometric.js';
+import finance from './routes/finance.js';
+import results from './routes/results.js';
+const app = express(), here = path.dirname(fileURLToPath(import.meta.url));
+app.set('trust proxy', 1);
+app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'", 'https://cdnjs.cloudflare.com'], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:', 'blob:'], objectSrc: ["'none'"], frameAncestors: ["'none'"] } } }));
+app.use(cookieParser());
+app.use('/iclock', express.text({ type: '*/*', limit: '1mb' }), adms);
+app.use(express.json({ limit: '200kb' }));
+// CSRF guard: cookie login + SameSite=Strict + a custom header on every change. The device endpoint uses its own key.
+app.use('/api', (req, res, next) => (req.method !== 'GET' && req.path !== '/biometric/push' && req.get('x-requested-with') !== 'pnc') ? res.status(403).json({ error: 'Missing request header' }) : next());
+app.use('/api', accounts, people, biometric, finance, results);
+app.use(express.static(path.join(here, '../public')));
+app.use((err, req, res, next) => {
+  if (err.code === '23505') return res.status(409).json({ error: 'That value already exists' });
+  if (err.code === '23503' || err.code === '22P02' || err.code === '22007') return res.status(400).json({ error: 'Invalid or unknown reference' });
+  if (err.status) return res.status(err.status).json({ error: err.message });
+  console.error(err); res.status(500).json({ error: 'Something went wrong on the server' });
+});
+export default app;
