@@ -17,4 +17,78 @@ dialog{border:0;border-radius:14px;padding:20px;width:min(480px,94vw);background
 #toast{position:fixed;right:16px;bottom:16px;background:var(--pri2);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:9}#toast.on{opacity:1}
 .login{max-width:360px;margin:12vh auto}.idc{width:300px;border-radius:14px;overflow:hidden;background:#fff;color:#0b2447;border:1px solid var(--line)}.idc .h{background:linear-gradient(120deg,#0b3a8c,#1457c8);color:#fff;padding:10px 12px;font-weight:700}.idc .bd{display:flex;gap:10px;padding:12px;justify-content:space-between}
 @media(max-width:860px){#side{position:static;width:auto}#top,main{margin-left:0}}
-@media print{#side,#top,#toast,main>*:not(.printable){display:none}dialog{box-shadow:none;position:static}dialog .noprint{display:none}}
+@media print{#side,#top,#toast,main>*:not(.printable){display:none}dialog{box-shadow:none;position:static}dialog .noprint{display:none}}/* === PCN Logo & Slide-Out Full-Screen Menu === */
+.college-logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  border-radius: 50%;
+  display: block;
+  margin: 0 auto 10px;
+}
+
+.pcn-menu-btn {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1200;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.pcn-menu-close {
+  position: fixed;
+  top: 12px;
+  left: 222px;
+  z-index: 1201;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 24px;
+  cursor: pointer;
+  display: none;
+}
+
+/* Slide-out sidebar behavior */
+.pcn-sidebar-hidden aside,
+.pcn-sidebar-hidden .sidebar,
+.pcn-sidebar-hidden nav.sidebar {
+  transform: translateX(-100%) !important;
+  transition: transform 0.25s ease-in-out !important;
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  height: 100vh !important;
+  z-index: 1100 !important;
+}
+
+.pcn-sidebar-hidden main,
+.pcn-sidebar-hidden .main,
+.pcn-sidebar-hidden .main-content,
+.pcn-sidebar-hidden .content {
+  margin-left: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.pcn-sidebar-open aside,
+.pcn-sidebar-open .sidebar,
+.pcn-sidebar-open nav.sidebar {
+  transform: translateX(0) !important;
+  transition: transform 0.25s ease-in-out !important;
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  height: 100vh !important;
+  z-index: 1100 !important;
+}
+
+.pcn-sidebar-open .pcn-menu-close {
+  display: block;
+}
