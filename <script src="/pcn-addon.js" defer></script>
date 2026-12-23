@@ -1,0 +1,201 @@
+/* PCN ERP add-on: sidebar hide/show + Class sections page */
+(function () {
+  'use strict';
+  var KEY = 'pcn-class-sections', HIDE = 'pcn-sidebar-hidden';
+  var root = document.documentElement, sidebar = null, panel = null;
+
+  function read(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+  function write(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); }
+    catch (e) { alert('Could not save. Browser storage is full or blocked.'); }
+  }
+  function el(tag, text, cls) {
+    var n = document.createElement(tag);
+    if (text) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  }
+
+  var style = el('style');
+  style.textContent = [
+    'html.pcn-hide [data-pcn-side]{display:none!important}',
+    'html.pcn-hide [data-pcn-wrap]{grid-template-columns:minmax(0,1fr)!important}',
+    'html.pcn-hide [data-pcn-main]{margin-left:0!important;padding-left:0!important;left:0!important;width:100%!important;max-width:100%!important;grid-column:1/-1!important}',
+    'html.pcn-cs [data-pcn-dim]{background:transparent!important;color:#fff!important}',
+    'html.pcn-cs #pcn-nav{background:#fff!important;color:#0a1c42!important}',
+    '#pcn-panel{position:fixed;right:0;bottom:0;overflow:auto;box-sizing:border-box;padding:24px;background:#09142c;color:#e8eefc;font:15px/1.4 "Segoe UI",system-ui,sans-serif;z-index:50}',
+    '#pcn-panel h2{margin:0 0 16px;font-size:22px}',
+    '#pcn-panel button{background:#142a57;color:#8fbaff;border:1px solid #23407a;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit}',
+    '#pcn-panel .cls{background:#0f1f45;border:1px solid #1f3663;border-radius:12px;padding:16px;margin-top:16px;max-width:820px}',
+    '#pcn-panel .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}',
+    '#pcn-panel .row b{flex:1;min-width:140px}',
+    '#pcn-panel .sec{margin:12px 0 0 12px;padding-left:14px;border-left:2px solid #2d4f8f}',
+    '#pcn-panel .sub{margin:8px 0 0 14px}'
+  ].join('\n');
+  document.head.appendChild(style);
+
+  /* ---------- Find the sidebar ---------- */
+  function leaf(text, scope) {
+    return Array.prototype.filter.call((scope || document.body).querySelectorAll('a,button,li,div,span'), function (n) {
+      return n.textContent.trim() === text && !n.querySelector('a,button,li,div');
+    });
+  }
+
+  function findSidebar() {
+    if (sidebar && sidebar.isConnected) return sidebar;
+    sidebar = null;
+    leaf('Dashboard').some(function (item) {
+      for (var n = item; n && n !== document.body; n = n.parentElement) {
+        var r = n.getBoundingClientRect();
+        if (r.left < 20 && r.width > 150 && r.width <= 420 && r.height >= innerHeight * 0.8) {
+          sidebar = n;
+          return true;
+        }
+      }
+      return false;
+    });
+    if (sidebar) {
+      sidebar.setAttribute('data-pcn-side', '');
+      sidebar.parentElement.setAttribute('data-pcn-wrap', '');
+      Array.prototype.forEach.call(sidebar.parentElement.children, function (c) {
+        if (c !== sidebar && c !== panel) c.setAttribute('data-pcn-main', '');
+      });
+    }
+    return sidebar;
+  }
+
+  /* ---------- Hide / show ---------- */
+  function setHidden(hidden) {
+    root.classList.toggle('pcn-hide', hidden);
+    write(HIDE, hidden);
+    place();
+  }
+
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button');
+    var side = findSidebar();
+    if (b && side) {
+      var t = b.textContent.trim();
+      var isMenu = t === '☰';
+      var isClose = side.contains(b) && /^[×✕✖xX]$/.test(t);
+      if (isMenu || isClose) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setHidden(isMenu ? !root.classList.contains('pcn-hide') : true);
+        return;
+      }
+    }
+    /* Any other menu item closes the Class sections page */
+    if (panel && side && side.contains(e.target) && !e.target.closest('#pcn-nav')) closePage();
+    if (panel && b && b.textContent.trim() === 'Sign out') closePage();
+  }, true);
+
+  /* ---------- Class sections page ---------- */
+  var data = read(KEY, []);
+
+  function ask(label, current) {
+    var v = prompt(label, current || '');
+    return v && v.trim();
+  }
+  function save() { write(KEY, data); render(); }
+
+  function button(text, fn) {
+    var b = el('button', text);
+    b.type = 'button';
+    b.onclick = fn;
+    return b;
+  }
+
+  function line(list, i, kind, childKind) {
+    var item = list[i], row = el('div', '', 'row');
+    row.appendChild(el('b', item.name));
+    if (childKind) row.appendChild(button('Add ' + childKind, function () {
+      var v = ask('Name of the new ' + childKind);
+      if (v) { item.items.push({ name: v, items: [] }); save(); }
+    }));
+    row.appendChild(button('Rename', function () {
+      var v = ask('New name for this ' + kind, item.name);
+      if (v) { item.name = v; save(); }
+    }));
+    row.appendChild(button('Delete', function () {
+      if (confirm('Delete "' + item.name + '" and everything inside it?')) { list.splice(i, 1); save(); }
+    }));
+    return row;
+  }
+
+  function render() {
+    if (!panel) return;
+    panel.textContent = '';
+    panel.appendChild(el('h2', 'Class sections'));
+    panel.appendChild(button('Add class', function () {
+      var v = ask('Class name, for example BSN 1st Year');
+      if (v) { data.push({ name: v, items: [] }); save(); }
+    }));
+    if (!data.length) panel.appendChild(el('p', 'No classes yet. Add your first class to begin.'));
+    data.forEach(function (c, i) {
+      var card = el('div', '', 'cls');
+      card.appendChild(line(data, i, 'class', 'section'));
+      c.items.forEach(function (s, j) {
+        var sec = el('div', '', 'sec');
+        sec.appendChild(line(c.items, j, 'section', 'sub-section'));
+        s.items.forEach(function (x, k) {
+          var sub = el('div', '', 'sub');
+          sub.appendChild(line(s.items, k, 'sub-section'));
+          sec.appendChild(sub);
+        });
+        card.appendChild(sec);
+      });
+      panel.appendChild(card);
+    });
+  }
+
+  function place() {
+    if (!panel) return;
+    var menu = leaf('☰')[0], top = 70;
+    if (menu) {
+      var header = menu.closest('header') || menu.parentElement;
+      top = header.getBoundingClientRect().bottom;
+    }
+    var hidden = root.classList.contains('pcn-hide');
+    panel.style.top = top + 'px';
+    panel.style.left = (hidden || !sidebar ? 0 : sidebar.getBoundingClientRect().right) + 'px';
+  }
+  window.addEventListener('resize', place);
+
+  function openPage() {
+    if (!panel) {
+      panel = el('div');
+      panel.id = 'pcn-panel';
+      document.body.appendChild(panel);
+    }
+    root.classList.add('pcn-cs');
+    render();
+    place();
+  }
+  function closePage() {
+    panel.remove();
+    panel = null;
+    root.classList.remove('pcn-cs');
+  }
+
+  /* ---------- Add the menu item (appears after login) ---------- */
+  function addMenu() {
+    var side = findSidebar();
+    if (!side) { if (panel) closePage(); return; }
+    if (side.querySelector('#pcn-nav')) return;
+    var ref = leaf('Students', side)[0] || leaf('Dashboard', side)[0];
+    if (!ref) return;
+    var item = ref.cloneNode(false);
+    item.id = 'pcn-nav';
+    item.removeAttribute('href');
+    item.textContent = 'Class sections';
+    item.style.cursor = 'pointer';
+    item.onclick = openPage;
+    ref.parentNode.insertBefore(item, ref.nextSibling);
+    leaf('Dashboard', side).forEach(function (d) { d.setAttribute('data-pcn-dim', ''); });
+  }
+
+  new MutationObserver(addMenu).observe(document.body, { childList: true, subtree: true });
+  if (read(HIDE, false)) root.classList.add('pcn-hide');
+  addMenu();
+})();
